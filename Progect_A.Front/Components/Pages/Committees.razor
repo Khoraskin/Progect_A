@@ -1,0 +1,297 @@
+﻿@page "/committees"
+@inject CommitteeApiService CommitteeService
+@inject IJSRuntime JS
+
+<PageTitle>Комитеты</PageTitle>
+
+<h1>Комитеты</h1>
+
+@if (isLoading && conferences.Count == 0)
+{
+    <p>Загрузка...</p>
+}
+else if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+else if (conferences.Count == 0)
+{
+    <p>Конференций пока нет.</p>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Конференция</label>
+        <select class="form-select"
+                value="@selectedConferenceId"
+                @onchange="OnConferenceChanged">
+            @foreach (var conference in conferences)
+            {
+                <option value="@conference.Id">@conference.DisplayName</option>
+            }
+        </select>
+    </div>
+
+    <button class="btn btn-primary mb-3"
+            @onclick="LoadCommitteesAsync"
+            disabled="@isLoading">
+        Обновить список
+    </button>
+
+    <button class="btn btn-success mb-3 ms-2"
+            @onclick="ToggleForm">
+        @(showForm ? "Скрыть форму" : "Добавить комитет")
+    </button>
+
+    @if (actionError is not null)
+    {
+        <div class="alert alert-danger">@actionError</div>
+    }
+
+    @if (showForm)
+    {
+        <h4>@(editingId is null ? "Новый комитет" : "Изменение комитета")</h4>
+
+        <EditForm Model="formModel" OnValidSubmit="SaveAsync" class="mb-4">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-2">
+                <label class="form-label">Тип комитета</label>
+                <InputText class="form-control" @bind-Value="formModel.Type" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Описание</label>
+                <InputTextArea class="form-control" @bind-Value="formModel.Description" />
+            </div>
+
+            @if (formError is not null)
+            {
+                <div class="alert alert-danger">@formError</div>
+            }
+
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+        </EditForm>
+    }
+
+    @if (isLoading)
+    {
+        <p>Загрузка комитетов...</p>
+    }
+    else if (committees.Count == 0)
+    {
+        <p>У этой конференции пока нет комитетов.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Тип</th>
+                        <th>Описание</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var committee in committees)
+                    {
+                        <tr @key="committee.Id">
+                            <td>@committee.Type</td>
+                            <td>@committee.Description</td>
+                            <td class="text-nowrap">
+                                <button class="btn btn-sm btn-outline-primary"
+                                        @onclick="() => StartEdit(committee)">
+                                    Изменить
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger ms-1"
+                                        @onclick="() => DeleteAsync(committee)">
+                                    Удалить
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private List<ConferenceOptionDto> conferences = new();
+    private List<CommitteeDto> committees = new();
+    private Guid selectedConferenceId;
+    private bool isLoading = true;
+    private string? errorMessage;
+    private string? actionError;
+
+    private bool showForm;
+    private string? formError;
+    private Guid? editingId;
+    private CommitteeFormModel formModel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            conferences = await CommitteeService.GetConferencesAsync();
+
+            if (conferences.Count > 0)
+            {
+                selectedConferenceId = conferences[0].Id;
+                await LoadCommitteesAsync();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Не удалось получить данные: {ex.Message}";
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "Превышено время ожидания ответа API.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            errorMessage = "API вернул данные в неожиданном формате.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OnConferenceChanged(ChangeEventArgs e)
+    {
+        if (!Guid.TryParse(e.Value?.ToString(), out var id))
+        {
+            return;
+        }
+
+        selectedConferenceId = id;
+        actionError = null;
+        CloseForm();
+        await LoadCommitteesAsync();
+    }
+
+    private async Task LoadCommitteesAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            committees = await CommitteeService.GetAllAsync(selectedConferenceId);
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Не удалось получить комитеты: {ex.Message}";
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "Превышено время ожидания ответа API.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            errorMessage = "API вернул данные в неожиданном формате.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void ToggleForm()
+    {
+        if (showForm)
+        {
+            CloseForm();
+            return;
+        }
+
+        editingId = null;
+        formModel = new CommitteeFormModel();
+        formError = null;
+        showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+        editingId = null;
+        formError = null;
+        formModel = new CommitteeFormModel();
+    }
+
+    private void StartEdit(CommitteeDto committee)
+    {
+        actionError = null;
+        formError = null;
+        editingId = committee.Id;
+
+        formModel = new CommitteeFormModel
+        {
+            Type = committee.Type,
+            Description = committee.Description
+        };
+
+        showForm = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        formError = null;
+
+        try
+        {
+            var (success, error) = editingId is null
+                ? await CommitteeService.CreateAsync(selectedConferenceId, formModel)
+                : await CommitteeService.UpdateAsync(
+                    selectedConferenceId, editingId.Value, formModel);
+
+            if (!success)
+            {
+                formError = error;
+                return;
+            }
+
+            CloseForm();
+            await LoadCommitteesAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            formError = $"Не удалось связаться с API: {ex.Message}";
+        }
+    }
+
+    private async Task DeleteAsync(CommitteeDto committee)
+    {
+        actionError = null;
+
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Удалить комитет «{committee.Type}»?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            var (success, error) = await CommitteeService.DeleteAsync(
+                selectedConferenceId, committee.Id);
+
+            if (!success)
+            {
+                actionError = error;
+                return;
+            }
+
+            await LoadCommitteesAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            actionError = $"Не удалось связаться с API: {ex.Message}";
+        }
+    }
+}

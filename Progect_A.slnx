@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Progect_A.API/Progect_A.API.csproj" />
   <Project Path="Progect_A.Domain/Progect_A.Domain.csproj" />
+  <Project Path="Progect_A.Front/Progect_A.Front.csproj" />
   <Project Path="Progect_A.Infrastructure/Progect_A.Infrastructure.csproj" />
 </Solution>

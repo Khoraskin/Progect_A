@@ -1,6 +1,900 @@
-@Progect_A.API_HostAddress = http://localhost:5216
+@HostAddress = https://localhost:7225
 
-GET {{Progect_A.API_HostAddress}}/weatherforecast/
+### Создать статус
+POST {{HostAddress}}/api/conference-statuses
+Content-Type: application/json
+
+{
+  "name": "Запланирована",
+  "description": "Конференция запланирована, подготовка продолжается."
+}
+
+### Получить все статусы
+GET {{HostAddress}}/api/conference-statuses
 Accept: application/json
 
-###
+
+### Создать конференцию
+POST {{HostAddress}}/api/conferences
+Content-Type: application/json
+
+{
+  "name": "Научная конференция",
+  "description": "Обсуждение современных информационных технологий.",
+  "level": "Международная",
+  "startsAt": "2026-12-10T07:00:00Z",
+  "endsAt": "2026-12-10T15:00:00Z",
+  "format": "Очно",
+  "contactEmail": "conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+
+### Получить созданную конференцию
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8
+Accept: application/json
+
+### Получить все конференции
+GET {{HostAddress}}/api/conferences
+Accept: application/json
+
+  ### Проверка: создание конференции с несуществующим статусом
+POST {{HostAddress}}/api/conferences
+Content-Type: application/json
+
+{
+  "name": "Проверка неверного статуса",
+  "description": "Эта запись не должна сохраниться.",
+  "level": "Международная",
+  "startsAt": "2026-12-10T07:00:00Z",
+  "endsAt": "2026-12-10T15:00:00Z",
+  "format": "Очно",
+  "contactEmail": "conference@example.com",
+  "statusId": "00000000-0000-0000-0000-000000000000"
+}
+
+### Проверка: окончание раньше начала
+POST {{HostAddress}}/api/conferences
+Content-Type: application/json
+
+{
+  "name": "Проверка неверных дат",
+  "description": "Эта запись не должна сохраниться.",
+  "level": "Международная",
+  "startsAt": "2026-12-10T15:00:00Z",
+  "endsAt": "2026-12-10T07:00:00Z",
+  "format": "Очно",
+  "contactEmail": "conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+
+### Получить все конференции
+GET {{HostAddress}}/api/conferences
+Accept: application/json
+
+### Изменить конференцию
+PUT {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8
+Content-Type: application/json
+
+{
+  "name": "Научная конференция по информационным технологиям",
+  "description": "Обновлённая программа: доклады и практические занятия.",
+  "level": "Международная",
+  "startsAt": "2026-12-10T07:00:00Z",
+  "endsAt": "2026-12-10T16:00:00Z",
+  "format": "Очно",
+  "contactEmail": "conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+} 
+
+### Проверка: редактирование несуществующей конференции
+PUT {{HostAddress}}/api/conferences/00000000-0000-0000-0000-000000000000
+Content-Type: application/json
+
+{
+  "name": "Проверка редактирования",
+  "description": "Эта запись не должна создаться.",
+  "level": "Международная",
+  "startsAt": "2026-12-10T07:00:00Z",
+  "endsAt": "2026-12-10T16:00:00Z",
+  "format": "Очно",
+  "contactEmail": "conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+
+### Создать временную конференцию для проверки удаления
+POST {{HostAddress}}/api/conferences
+Content-Type: application/json
+
+{
+  "name": "Тестовая конференция для удаления",
+  "description": "Временная запись для проверки DELETE.",
+  "level": "Внутривузовская",
+  "startsAt": "2026-12-15T07:00:00Z",
+  "endsAt": "2026-12-15T10:00:00Z",
+  "format": "Онлайн",
+  "contactEmail": "test@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+
+### Удалить временную тестовую конференцию
+DELETE {{HostAddress}}/api/conferences/bfdbac4d-afc1-4d47-9ad0-48baf324202c
+
+### Удалить вторую тестовую конференцию
+DELETE {{HostAddress}}/api/conferences/4ff53efe-5765-452b-a9ea-3ed2b62627ef
+
+### Создать площадку
+POST {{HostAddress}}/api/venues
+Content-Type: application/json
+
+{
+  "name": "Главный корпус университета",
+  "city": "Москва",
+  "address": "Учебная улица, д. 1",
+  "room": "Актовый зал",
+  "onlineUrl": null
+}
+
+### Получить все площадки
+GET {{HostAddress}}/api/venues
+Accept: application/json
+
+
+### Привязать площадку к конференции
+PUT {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+
+### Получить площадки конференции
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/venues
+Accept: application/json
+
+### Отвязать площадку от конференции
+DELETE {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+
+### Привязать площадку к конференции
+PUT {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+
+### Создать комитет конференции
+POST {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees
+Content-Type: application/json
+
+{
+  "type": "Организационный",
+  "description": "Подготовка и организация проведения конференции."
+}
+
+### Получить комитеты конференции
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees
+Accept: application/json
+
+### Создать человека
+POST {{HostAddress}}/api/persons
+Content-Type: application/json
+
+{
+  "lastName": "Иванов",
+  "firstName": "Иван",
+  "patronymic": "Иванович",
+  "academicDegree": "Кандидат технических наук",
+  "academicTitle": "Доцент",
+  "organizationId": null
+}
+
+### Получить список людей
+GET {{HostAddress}}/api/persons
+Accept: application/json
+
+### Включить человека в организационный комитет
+POST {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Content-Type: application/json
+
+{
+  "personId": "d9d420bb-0f50-4bcb-b819-a2e64098ff46",
+  "role": "Председатель"
+}
+
+### Получить участников организационного комитета
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Accept: application/json
+
+### Проверить участников нужного комитета
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Accept: application/json
+
+### Получить созданное участие по ID
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/3b54de22-cc3f-43a9-8ad0-e8fe2d0f8c1e
+Accept: application/json
+
+
+### Проверить защиту от повторного включения в комитет
+POST {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Content-Type: application/json
+
+{
+  "personId": "d9d420bb-0f50-4bcb-b819-a2e64098ff46",
+  "role": "Председатель"
+}
+
+### Проверить список после отклонения повторного добавления
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Accept: application/json
+
+### Изменить роль участника
+PUT {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/3b54de22-cc3f-43a9-8ad0-e8fe2d0f8c1e/role
+Content-Type: application/json
+
+{
+  "role": "Заместитель председателя"
+}
+
+### Проверить изменение роли
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/3b54de22-cc3f-43a9-8ad0-e8fe2d0f8c1e
+Accept: application/json
+
+### Удалить участие человека в комитете
+DELETE {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/3b54de22-cc3f-43a9-8ad0-e8fe2d0f8c1e
+
+### Проверить список участников после удаления
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Accept: application/json
+
+### Проверить, что сам человек остался
+GET {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Accept: application/json
+
+### Обновить комитет
+PUT {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008
+Content-Type: application/json
+
+{
+  "type": "Организационный",
+  "description": "Организация конференции, координация участников и подготовка площадок."
+}
+
+### Проверить обновление комитета
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008
+Accept: application/json
+
+### Создать комитет для проверки удаления
+POST {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees
+Content-Type: application/json
+
+{
+  "type": "Тестовый",
+  "description": "Временный комитет для проверки удаления."
+}
+
+### Удалить тестовый комитет
+DELETE {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/0d5f658d-1b5a-4b15-916c-bad8d624ae79
+
+### Проверить список комитетов
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees
+Accept: application/json
+
+### Проверить получение удалённого комитета
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/0d5f658d-1b5a-4b15-916c-bad8d624ae79
+Accept: application/json
+
+### Добавить председателя в основной комитет
+POST {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Content-Type: application/json
+
+{
+  "personId": "d9d420bb-0f50-4bcb-b819-a2e64098ff46",
+  "role": "Председатель"
+}
+
+### Проверить запрет удаления комитета с участниками
+DELETE {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008
+
+### Проверить сохранность основного комитета
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008
+Accept: application/json
+
+### Изменить данные человека
+PUT {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Content-Type: application/json
+
+{
+  "lastName": "Иванов",
+  "firstName": "Иван",
+  "patronymic": "Иванович",
+  "academicDegree": "Доктор технических наук",
+  "academicTitle": "Профессор",
+  "organizationId": null
+}
+
+### Проверить обновлённые данные
+GET {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Accept: application/json
+
+### Проверить запрет удаления участника комитета
+DELETE {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+
+### Проверить, что человек сохранился
+GET {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Accept: application/json
+
+
+  ### Создать человека для проверки удаления
+POST {{HostAddress}}/api/persons
+Content-Type: application/json
+
+{
+  "lastName": "Тестовый",
+  "firstName": "Пользователь",
+  "patronymic": null,
+  "academicDegree": null,
+  "academicTitle": null,
+  "organizationId": null
+}
+
+### Удалить тестового человека
+DELETE {{HostAddress}}/api/persons/1ab91c28-712b-49a7-864d-911ee454274f
+
+### Проверить получение удалённого человека
+GET {{HostAddress}}/api/persons/1ab91c28-712b-49a7-864d-911ee454274f
+Accept: application/json
+
+### Проверить список людей
+GET {{HostAddress}}/api/persons
+Accept: application/json
+
+### Создать организацию
+POST {{HostAddress}}/api/organizations
+Content-Type: application/json
+
+{
+  "name": "Учебный университет",
+  "shortName": "УУ",
+  "country": "Россия",
+  "city": "Москва"
+}
+
+### Получить список организаций
+GET {{HostAddress}}/api/organizations
+Accept: application/json
+
+### Привязать человека к организации
+PUT {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Content-Type: application/json
+
+{
+  "lastName": "Иванов",
+  "firstName": "Иван",
+  "patronymic": "Иванович",
+  "academicDegree": "Доктор технических наук",
+  "academicTitle": "Профессор",
+  "organizationId": "804956c7-32e9-423e-9a81-f65ff3f3196a"
+}
+
+### Проверить привязку организации
+GET {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Accept: application/json
+
+### Изменить организацию
+PUT {{HostAddress}}/api/organizations/804956c7-32e9-423e-9a81-f65ff3f3196a
+Content-Type: application/json
+
+{
+  "name": "Учебный технический университет",
+  "shortName": "УТУ",
+  "country": "Россия",
+  "city": "Москва"
+}
+
+### Проверить изменение организации
+GET {{HostAddress}}/api/organizations/804956c7-32e9-423e-9a81-f65ff3f3196a
+Accept: application/json
+
+### Проверить запрет удаления организации с людьми
+DELETE {{HostAddress}}/api/organizations/804956c7-32e9-423e-9a81-f65ff3f3196a
+
+### Проверить, что организация сохранилась
+GET {{HostAddress}}/api/organizations/804956c7-32e9-423e-9a81-f65ff3f3196a
+Accept: application/json
+
+  ### Создать тестовую организацию для удаления
+POST {{HostAddress}}/api/organizations
+Content-Type: application/json
+
+{
+  "name": "Тестовая организация",
+  "shortName": null,
+  "country": null,
+  "city": null
+}
+
+### Удалить тестовую организацию
+DELETE {{HostAddress}}/api/organizations/05208fce-18d4-40e7-b0b9-ec5124ab217c
+
+### Проверить получение удалённой организации
+GET {{HostAddress}}/api/organizations/05208fce-18d4-40e7-b0b9-ec5124ab217c
+Accept: application/json
+
+### Проверить список организаций
+GET {{HostAddress}}/api/organizations
+Accept: application/json
+
+### Получить текущие данные основной площадки
+GET {{HostAddress}}/api/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+Accept: application/json
+
+### Изменить аудиторию площадки
+PUT {{HostAddress}}/api/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+Content-Type: application/json
+
+{
+  "name": "Главный корпус университета",
+  "city": "Москва",
+  "address": "Учебная улица, д. 1",
+  "room": "Большой актовый зал",
+  "onlineUrl": null
+}
+
+### Проверить изменение площадки
+GET {{HostAddress}}/api/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+Accept: application/json
+
+### Создать тестовую площадку для проверки удаления
+POST {{HostAddress}}/api/venues
+Content-Type: application/json
+
+{
+  "name": "Тестовая площадка для удаления",
+  "city": "Москва",
+  "address": "Тестовая улица, д. 1",
+  "room": "101",
+  "onlineUrl": null
+}
+
+  ### Привязать тестовую площадку
+PUT {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/venues/3c820046-c695-4131-ac52-523349482f54
+
+### Проверить запрет удаления связанной площадки
+DELETE {{HostAddress}}/api/venues/3c820046-c695-4131-ac52-523349482f54
+### Отвязать тестовую площадку от конференции
+DELETE {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/venues/3c820046-c695-4131-ac52-523349482f54
+
+### Удалить тестовую площадку
+DELETE {{HostAddress}}/api/venues/3c820046-c695-4131-ac52-523349482f54
+
+### Проверить, что тестовая площадка удалена
+GET {{HostAddress}}/api/venues/3c820046-c695-4131-ac52-523349482f54
+Accept: application/json
+
+### Получить оставшиеся площадки
+GET {{HostAddress}}/api/venues
+Accept: application/json
+
+### Создать тестовый статус
+POST {{HostAddress}}/api/conference-statuses
+Content-Type: application/json
+
+{
+  "name": "Тестовый статус",
+  "description": "Для проверки изменения и удаления."
+}
+### Обновить тестовый статус
+PUT {{HostAddress}}/api/conference-statuses/ff0ce786-2563-4777-8a52-e3c77215de65
+Content-Type: application/json
+
+{
+  "name": "Тестовый статус обновлён",
+  "description": "Изменение статуса проверено."
+}
+
+### Получить обновлённый тестовый статус
+GET {{HostAddress}}/api/conference-statuses/ff0ce786-2563-4777-8a52-e3c77215de65
+Accept: application/json
+
+### Проверить запрет удаления используемого статуса
+DELETE {{HostAddress}}/api/conference-statuses/2d5d7b87-dcd2-4880-99d8-7ff9b0446150
+
+### Удалить тестовый статус
+DELETE {{HostAddress}}/api/conference-statuses/ff0ce786-2563-4777-8a52-e3c77215de65
+
+### Проверить, что тестовый статус удалён
+GET {{HostAddress}}/api/conference-statuses/ff0ce786-2563-4777-8a52-e3c77215de65
+Accept: application/json
+
+### Получить оставшиеся статусы
+GET {{HostAddress}}/api/conference-statuses
+Accept: application/json
+
+### Список статусов
+GET {{HostAddress}}/api/conference-statuses
+
+### Защита используемого статуса
+DELETE {{HostAddress}}/api/conference-statuses/2d5d7b87-dcd2-4880-99d8-7ff9b0446150
+
+### Статус, которого нет
+GET {{HostAddress}}/api/conference-statuses/ff0ce786-2563-4777-8a52-e3c77215de65
+
+### Список площадок
+GET {{HostAddress}}/api/venues
+
+### Основная площадка
+GET {{HostAddress}}/api/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+
+### Защита связанной площадки
+DELETE {{HostAddress}}/api/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+
+
+### Список организаций
+GET {{HostAddress}}/api/organizations
+Accept: application/json
+
+### Получить университет
+GET {{HostAddress}}/api/organizations/804956c7-32e9-423e-9a81-f65ff3f3196a
+Accept: application/json
+
+### Проверить отсутствующую организацию
+GET {{HostAddress}}/api/organizations/05208fce-18d4-40e7-b0b9-ec5124ab217c
+Accept: application/json
+
+### Создать тестовую организацию для проверки репозитория
+POST {{HostAddress}}/api/organizations
+Content-Type: application/json
+
+{
+  "name": "Тестовая организация репозитория",
+  "shortName": "ТОР",
+  "country": "Россия",
+  "city": "Москва"
+}
+
+### Обновить тестовую организацию
+PUT {{HostAddress}}/api/organizations/16059f5e-95dd-472f-b5ee-193476836fdc
+Content-Type: application/json
+
+{
+  "name": "Тестовая организация обновлена",
+  "shortName": "ТОР",
+  "country": "Россия",
+  "city": "Казань"
+}
+
+### Проверить сохранённые изменения
+GET {{HostAddress}}/api/organizations/16059f5e-95dd-472f-b5ee-193476836fdc
+Accept: application/json
+
+### Удалить тестовую организацию
+DELETE {{HostAddress}}/api/organizations/16059f5e-95dd-472f-b5ee-193476836fdc
+
+### Проверить, что организация удалена
+GET {{HostAddress}}/api/organizations/16059f5e-95dd-472f-b5ee-193476836fdc
+Accept: application/json
+
+### Проверить оставшиеся организации
+GET {{HostAddress}}/api/organizations
+Accept: application/json
+
+### Получить список людей
+GET {{HostAddress}}/api/persons
+Accept: application/json
+
+### Получить Иванова
+GET {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Accept: application/json
+
+### Создать тестового человека
+POST {{HostAddress}}/api/persons
+Content-Type: application/json
+
+{
+  "lastName": "Тестов",
+  "firstName": "Пётр",
+  "patronymic": "Сергеевич",
+  "academicDegree": null,
+  "academicTitle": null,
+  "organizationId": "804956c7-32e9-423e-9a81-f65ff3f3196a"
+}
+
+### Получить список людей
+GET {{HostAddress}}/api/persons
+Accept: application/json
+
+### Обновить тестового человека
+PUT {{HostAddress}}/api/persons/5c68884d-2569-405c-8ade-41274d7002ca
+Content-Type: application/json
+
+{
+  "lastName": "Тестов",
+  "firstName": "Пётр",
+  "patronymic": "Сергеевич",
+  "academicDegree": "Кандидат технических наук",
+  "academicTitle": "Доцент",
+  "organizationId": null
+}
+### Получить обновлённого человека
+GET {{HostAddress}}/api/persons/5c68884d-2569-405c-8ade-41274d7002ca
+Accept: application/json
+
+### Попытка привязать человека к удалённой организации
+PUT {{HostAddress}}/api/persons/5c68884d-2569-405c-8ade-41274d7002ca
+Content-Type: application/json
+
+{
+  "lastName": "Тестов",
+  "firstName": "Пётр",
+  "patronymic": "Сергеевич",
+  "academicDegree": "Кандидат технических наук",
+  "academicTitle": "Доцент",
+  "organizationId": "16059f5e-95dd-472f-b5ee-193476836fdc"
+}
+
+### Проверить человека после отклонённого обновления
+GET {{HostAddress}}/api/persons/5c68884d-2569-405c-8ade-41274d7002ca
+Accept: application/json
+
+### 1. Удалить тестового человека
+DELETE {{HostAddress}}/api/persons/5c68884d-2569-405c-8ade-41274d7002ca
+
+### 2. Проверить получение удалённого человека
+GET {{HostAddress}}/api/persons/5c68884d-2569-405c-8ade-41274d7002ca
+Accept: application/json
+
+### 3. Проверить список людей
+GET {{HostAddress}}/api/persons
+Accept: application/json
+
+### Проверить защиту удаления участника комитета
+DELETE {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+
+### Проверить сохранность Иванова
+GET {{HostAddress}}/api/persons/d9d420bb-0f50-4bcb-b819-a2e64098ff46
+Accept: application/json
+
+### Получить комитеты основной конференции
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees
+Accept: application/json
+
+### Получить организационный комитет
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008
+Accept: application/json
+
+### Создать тестовый комитет
+POST {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees
+Content-Type: application/json
+
+{
+  "type": "Тестовый",
+  "description": "Проверка работы комитетов через репозиторий."
+}
+
+### Обновить тестовый комитет
+PUT {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/dae43dce-9c2b-4cfc-8ea2-86333fd5831e
+Content-Type: application/json
+
+{
+  "type": "Тестовый обновлённый",
+  "description": "Описание изменено через репозиторий."
+}
+
+### Получить обновлённый комитет
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/dae43dce-9c2b-4cfc-8ea2-86333fd5831e
+Accept: application/json
+
+  ### Попытка установить тип из пробелов
+PUT {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/dae43dce-9c2b-4cfc-8ea2-86333fd5831e
+Content-Type: application/json
+
+{
+  "type": "   ",
+  "description": "Это изменение не должно сохраниться."
+}
+
+  ### Получить комитет после отклонённого обновления
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/dae43dce-9c2b-4cfc-8ea2-86333fd5831e
+Accept: application/json
+
+### 1. Удалить тестовый комитет
+DELETE {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/dae43dce-9c2b-4cfc-8ea2-86333fd5831e
+
+### 2. Проверить получение удалённого комитета
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/dae43dce-9c2b-4cfc-8ea2-86333fd5831e
+Accept: application/json
+
+### 3. Проверить список комитетов
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees
+Accept: application/json
+
+### Проверить защиту удаления комитета с участниками
+DELETE {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008
+
+### Получить организационный комитет
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008
+Accept: application/json
+
+
+### Получить участников организационного комитета
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Accept: application/json
+
+### Получить участие Иванова
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/3b54de22-cc3f-43a9-8ad0-e8fe2d0f8c1e
+Accept: application/json
+
+### Получить текущее участие Иванова
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/5c859b16-d268-4ed5-aa46-00c08fd9f6b5
+Accept: application/json
+
+### Попытка повторно включить Иванова в тот же комитет
+POST {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Content-Type: application/json
+
+{
+  "personId": "d9d420bb-0f50-4bcb-b819-a2e64098ff46",
+  "role": "Участник"
+}
+
+### Проверить отсутствие дубликата
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Accept: application/json
+
+### Создать тестового человека для проверки членства
+POST {{HostAddress}}/api/persons
+Content-Type: application/json
+
+{
+  "lastName": "Тестов",
+  "firstName": "Алексей",
+  "patronymic": "Петрович",
+  "academicDegree": null,
+  "academicTitle": null,
+  "organizationId": null
+}
+
+### Создать тестовое участие в комитете
+POST {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Content-Type: application/json
+
+{
+  "personId": "a51a4698-0a09-4119-8fca-22a760a15d4d",
+  "role": "Участник"
+}
+
+### Обновить роль тестового участника
+PUT {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/ca78141b-a144-48eb-a268-5957086a64e0/role
+Content-Type: application/json
+
+{
+  "role": "Секретарь"
+}
+
+### Получить тестовое участие
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/ca78141b-a144-48eb-a268-5957086a64e0
+Accept: application/json
+### 1. Удалить тестовое участие
+DELETE {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/ca78141b-a144-48eb-a268-5957086a64e0
+
+### 2. Проверить получение удалённого участия
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships/ca78141b-a144-48eb-a268-5957086a64e0
+Accept: application/json
+
+### 3. Проверить список участников комитета
+GET {{HostAddress}}/api/committees/5398820f-994f-48d3-9e7c-ebbe7b83f008/memberships
+Accept: application/json
+### 1. Удалить тестового человека
+DELETE {{HostAddress}}/api/persons/a51a4698-0a09-4119-8fca-22a760a15d4d
+
+### 2. Проверить получение удалённого человека
+GET {{HostAddress}}/api/persons/a51a4698-0a09-4119-8fca-22a760a15d4d
+Accept: application/json
+
+### 3. Проверить список людей
+GET {{HostAddress}}/api/persons
+Accept: application/json
+
+
+### Получить список конференций
+GET {{HostAddress}}/api/conferences
+Accept: application/json
+
+### Получить основную конференцию
+GET {{HostAddress}}/api/conferences/e9ab07f0-7903-49ab-a4cb-fd63c8d869c8
+Accept: application/json
+
+### Создать тестовую конференцию
+POST {{HostAddress}}/api/conferences
+Content-Type: application/json
+
+{
+  "name": "Тестовая конференция",
+  "description": "Проверка конференций через репозиторий.",
+  "level": "Внутривузовская",
+  "startsAt": "2026-12-15T09:00:00Z",
+  "endsAt": "2026-12-15T12:00:00Z",
+  "format": "Онлайн",
+  "contactEmail": "test-conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+
+### Обновить тестовую конференцию
+PUT {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+Content-Type: application/json
+
+{
+  "name": "Тестовая конференция обновлена",
+  "description": "Обновление данных через репозиторий.",
+  "level": "Региональная",
+  "startsAt": "2026-12-16T08:00:00Z",
+  "endsAt": "2026-12-16T14:00:00Z",
+  "format": "Смешанный",
+  "contactEmail": "updated-conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+
+### Получить обновлённую конференцию
+GET {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+Accept: application/json
+
+### Попытка сохранить окончание раньше начала
+PUT {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+Content-Type: application/json
+
+{
+  "name": "Это изменение не должно сохраниться",
+  "description": "Проверка неверного порядка дат.",
+  "level": "Региональная",
+  "startsAt": "2026-12-16T14:00:00Z",
+  "endsAt": "2026-12-16T08:00:00Z",
+  "format": "Смешанный",
+  "contactEmail": "updated-conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+
+### Проверить сохранность данных конференции
+GET {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+Accept: application/json
+
+### Попытка передать даты без UTC
+PUT {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+Content-Type: application/json
+
+{
+  "name": "Это изменение не должно сохраниться",
+  "description": "Проверка дат без UTC.",
+  "level": "Региональная",
+  "startsAt": "2026-12-16T08:00:00",
+  "endsAt": "2026-12-16T14:00:00",
+  "format": "Смешанный",
+  "contactEmail": "updated-conference@example.com",
+  "statusId": "2d5d7b87-dcd2-4880-99d8-7ff9b0446150"
+}
+### Получить конференцию после отклонённого обновления
+GET {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+Accept: application/json
+
+### Площадки тестовой конференции
+GET {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275/venues
+Accept: application/json
+
+### Привязать Главный корпус университета
+PUT {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+
+### Получить площадки после привязки
+GET {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275/venues
+Accept: application/json
+
+### Отвязать площадку
+DELETE {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275/venues/3bed689c-5573-4762-ad01-5ebee1b1c79a
+
+### Получить площадки после отвязки
+GET {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275/venues
+Accept: application/json
+
+### Удалить только тестовую конференцию
+DELETE {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+
+### Получить удалённую тестовую конференцию
+GET {{HostAddress}}/api/conferences/ce680585-20fc-4b8c-82f4-7f03a7474275
+Accept: application/json
+
+### Проверить оставшиеся конференции
+GET {{HostAddress}}/api/conferences
+Accept: application/json
+
+
+
+
+

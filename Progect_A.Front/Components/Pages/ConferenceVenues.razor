@@ -1,0 +1,255 @@
+﻿@page "/conference-venues"
+@inject ConferenceVenueApiService ConferenceVenueService
+@inject CommitteeApiService CommitteeService
+@inject VenueApiService VenueService
+@inject IJSRuntime JS
+
+<PageTitle>Площадки конференций</PageTitle>
+
+<h1>Площадки конференций</h1>
+
+@if (isLoading && conferences.Count == 0)
+{
+    <p>Загрузка...</p>
+}
+else if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+else if (conferences.Count == 0)
+{
+    <p>Конференций пока нет.</p>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Конференция</label>
+        <select class="form-select"
+                value="@selectedConferenceId"
+                @onchange="OnConferenceChanged">
+            @foreach (var conference in conferences)
+            {
+                <option value="@conference.Id">@conference.DisplayName</option>
+            }
+        </select>
+    </div>
+
+    @if (actionError is not null)
+    {
+        <div class="alert alert-danger">@actionError</div>
+    }
+
+    <h4>Привязать площадку</h4>
+
+    @if (AvailableVenues().Any())
+    {
+        <div class="input-group mb-4">
+            <select class="form-select" @bind="venueToAdd">
+                <option value="@Guid.Empty">Выбери площадку</option>
+                @foreach (var venue in AvailableVenues())
+                {
+                    <option value="@venue.Id">@venue.Name</option>
+                }
+            </select>
+            <button class="btn btn-success"
+                    @onclick="AddAsync"
+                    disabled="@(venueToAdd == Guid.Empty)">
+                Привязать
+            </button>
+        </div>
+    }
+    else
+    {
+        <p>Все площадки уже привязаны к этой конференции.</p>
+    }
+
+    <h4>Привязанные площадки</h4>
+
+    @if (isLoading)
+    {
+        <p>Загрузка площадок...</p>
+    }
+    else if (bound.Count == 0)
+    {
+        <p>К этой конференции пока не привязано ни одной площадки.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Город</th>
+                        <th>Адрес</th>
+                        <th>Аудитория / зал</th>
+                        <th>Ссылка</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var venue in bound)
+                    {
+                        <tr @key="venue.Id">
+                            <td>@venue.Name</td>
+                            <td>@venue.City</td>
+                            <td>@venue.Address</td>
+                            <td>@venue.Room</td>
+                            <td>@venue.OnlineUrl</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-danger"
+                                        @onclick="() => RemoveAsync(venue)">
+                                    Отвязать
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private List<ConferenceOptionDto> conferences = new();
+    private List<VenueDto> allVenues = new();
+    private List<VenueDto> bound = new();
+    private Guid selectedConferenceId;
+    private Guid venueToAdd;
+    private bool isLoading = true;
+    private string? errorMessage;
+    private string? actionError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            conferences = await CommitteeService.GetConferencesAsync();
+
+            if (conferences.Count > 0)
+            {
+                selectedConferenceId = conferences[0].Id;
+                await LoadAsync();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Не удалось получить данные: {ex.Message}";
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "Превышено время ожидания ответа API.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            errorMessage = "API вернул данные в неожиданном формате.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        venueToAdd = Guid.Empty;
+
+        try
+        {
+            allVenues = await VenueService.GetAllAsync();
+            bound = await ConferenceVenueService.GetAllAsync(selectedConferenceId);
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Не удалось получить площадки: {ex.Message}";
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "Превышено время ожидания ответа API.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            errorMessage = "API вернул данные в неожиданном формате.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private IEnumerable<VenueDto> AvailableVenues()
+    {
+        var used = bound.Select(v => v.Id).ToHashSet();
+
+        return allVenues.Where(v => !used.Contains(v.Id));
+    }
+
+    private async Task OnConferenceChanged(ChangeEventArgs e)
+    {
+        if (!Guid.TryParse(e.Value?.ToString(), out var id))
+        {
+            return;
+        }
+
+        selectedConferenceId = id;
+        actionError = null;
+        await LoadAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        actionError = null;
+
+        try
+        {
+            var (success, error) = await ConferenceVenueService.AddAsync(
+                selectedConferenceId, venueToAdd);
+
+            if (!success)
+            {
+                actionError = error;
+                return;
+            }
+
+            await LoadAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            actionError = $"Не удалось связаться с API: {ex.Message}";
+        }
+    }
+
+    private async Task RemoveAsync(VenueDto venue)
+    {
+        actionError = null;
+
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Отвязать площадку «{venue.Name}» от конференции?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            var (success, error) = await ConferenceVenueService.RemoveAsync(
+                selectedConferenceId, venue.Id);
+
+            if (!success)
+            {
+                actionError = error;
+                return;
+            }
+
+            await LoadAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            actionError = $"Не удалось связаться с API: {ex.Message}";
+        }
+    }
+}

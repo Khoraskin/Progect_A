@@ -1,0 +1,299 @@
+@page "/conferences"
+@inject ConferenceApiService ConferenceService
+@inject ConferenceStatusApiService StatusService
+@inject IJSRuntime JS
+
+<PageTitle>Конференции</PageTitle>
+
+<h1>Конференции</h1>
+
+<button class="btn btn-primary mb-3"
+        @onclick="LoadAsync"
+        disabled="@isLoading">
+    Обновить список
+</button>
+
+<button class="btn btn-success mb-3 ms-2"
+        @onclick="ToggleForm">
+    @(showForm ? "Скрыть форму" : "Добавить конференцию")
+</button>
+
+@if (actionError is not null)
+{
+    <div class="alert alert-danger">@actionError</div>
+}
+
+@if (showForm)
+{
+    <h4>@(editingId is null ? "Новая конференция" : "Изменение конференции")</h4>
+
+    <EditForm Model="formModel" OnValidSubmit="SaveAsync" class="mb-4">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-2">
+            <label class="form-label">Название</label>
+            <InputText class="form-control" @bind-Value="formModel.Name" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Описание</label>
+            <InputText class="form-control" @bind-Value="formModel.Description" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Уровень</label>
+            <InputText class="form-control" @bind-Value="formModel.Level" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Начало (местное время)</label>
+            <InputDate Type="InputDateType.DateTimeLocal"
+                       class="form-control"
+                       @bind-Value="formModel.StartsAt" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Окончание (местное время)</label>
+            <InputDate Type="InputDateType.DateTimeLocal"
+                       class="form-control"
+                       @bind-Value="formModel.EndsAt" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Формат</label>
+            <InputText class="form-control" @bind-Value="formModel.Format" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Контактный email</label>
+            <InputText class="form-control" @bind-Value="formModel.ContactEmail" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Статус</label>
+            <InputSelect class="form-select" @bind-Value="formModel.StatusId">
+                @foreach (var option in statusOptions)
+                {
+                    <option value="@option.Id">@option.Name</option>
+                }
+            </InputSelect>
+        </div>
+
+        @if (formError is not null)
+        {
+            <div class="alert alert-danger">@formError</div>
+        }
+
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+    </EditForm>
+}
+
+@if (isLoading)
+{
+    <p>Загрузка конференций...</p>
+}
+else if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        @errorMessage
+    </div>
+}
+else if (conferences.Count == 0)
+{
+    <p>Конференций пока нет.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Название</th>
+                    <th>Уровень</th>
+                    <th>Начало (UTC)</th>
+                    <th>Окончание (UTC)</th>
+                    <th>Формат</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var conference in conferences)
+                {
+                    <tr @key="conference.Id">
+                        <td>@conference.Name</td>
+                        <td>@conference.Level</td>
+                        <td>@conference.StartsAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@conference.EndsAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@conference.Format</td>
+                        <td>@conference.StatusName</td>
+                        <td class="text-nowrap">
+                            <button class="btn btn-sm btn-outline-primary"
+                                    @onclick="() => StartEdit(conference)">
+                                Изменить
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger ms-1"
+                                    @onclick="() => DeleteAsync(conference)">
+                                Удалить
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<ConferenceDto> conferences = new();
+    private bool isLoading = true;
+    private string? errorMessage;
+    private string? actionError;
+    private List<ConferenceStatusDto> statusOptions = new();
+    private bool showForm;
+    private string? formError;
+    private Guid? editingId;
+    private ConferenceFormModel formModel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStatusesAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadStatusesAsync()
+    {
+        try
+        {
+            statusOptions = await StatusService.GetAllAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            actionError = $"Не удалось получить статусы: {ex.Message}";
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            conferences = await ConferenceService.GetAllAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Не удалось получить конференции: {ex.Message}";
+        }
+        catch (TaskCanceledException)
+        {
+            errorMessage = "Превышено время ожидания ответа API.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            errorMessage = "API вернул данные в неожиданном формате.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void ToggleForm()
+    {
+        if (showForm)
+        {
+            CloseForm();
+            return;
+        }
+
+        editingId = null;
+        formModel = new ConferenceFormModel
+        {
+            StatusId = statusOptions.FirstOrDefault()?.Id ?? Guid.Empty
+        };
+        formError = null;
+        showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+        editingId = null;
+        formError = null;
+        formModel = new ConferenceFormModel();
+    }
+
+    private void StartEdit(ConferenceDto conference)
+    {
+        actionError = null;
+        formError = null;
+        editingId = conference.Id;
+
+        formModel = new ConferenceFormModel
+        {
+            Name = conference.Name,
+            Description = conference.Description,
+            Level = conference.Level,
+            StartsAt = conference.StartsAt.ToLocalTime(),
+            EndsAt = conference.EndsAt.ToLocalTime(),
+            Format = conference.Format,
+            ContactEmail = conference.ContactEmail,
+            StatusId = conference.StatusId
+        };
+
+        showForm = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        formError = null;
+
+        try
+        {
+            var (success, error) = editingId is null
+                ? await ConferenceService.CreateAsync(formModel)
+                : await ConferenceService.UpdateAsync(editingId.Value, formModel);
+
+            if (!success)
+            {
+                formError = error;
+                return;
+            }
+
+            CloseForm();
+            await LoadAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            formError = $"Не удалось связаться с API: {ex.Message}";
+        }
+    }
+
+    private async Task DeleteAsync(ConferenceDto conference)
+    {
+        actionError = null;
+
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Удалить конференцию «{conference.Name}»?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            var (success, error) = await ConferenceService.DeleteAsync(conference.Id);
+
+            if (!success)
+            {
+                actionError = error;
+                return;
+            }
+
+            await LoadAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            actionError = $"Не удалось связаться с API: {ex.Message}";
+        }
+    }
+}
